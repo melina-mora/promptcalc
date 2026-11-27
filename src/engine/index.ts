@@ -1,4 +1,6 @@
 export * from './types'
 export * from './limits'
 export * from './catalog'
+export * from './contentType'
+export { CLAUDE_RATIOS, CLAUDE_TOKENIZER_ID, estimateClaudeTokens } from './claude'
 export { countOpenAITokens, loadO200kCounter } from './openai'

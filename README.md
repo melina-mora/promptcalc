@@ -6,13 +6,13 @@ Herramienta educativa y gratuita para entender cuántos tokens gasta un prompt e
 
 ## Estado
 
-Incremento 1 de 7: esqueleto desplegado, con conteo **exacto** de tokens de entrada para OpenAI (tokenizador `o200k_base`). Claude, esfuerzo, costos y actualización diaria de datos llegan en los próximos incrementos. El plan completo está en [`docs/PLAN.md`](docs/PLAN.md).
+Incremento 2 de 7: conteo **exacto** de tokens de entrada para OpenAI (tokenizador `o200k_base`) y **estimación con rango** para Claude, marcada como "Supuesto" porque sale de mediciones públicas de terceros. Esfuerzo, costos y actualización diaria de datos llegan en los próximos incrementos. El plan completo está en [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Cómo se calcula
 
 - El texto se procesa en tu navegador. No se envía a ningún servidor.
 - Cada dato lleva una etiqueta de origen: **Oficial** (documentación o herramienta oficial), **Medido** (medido contra una API real) o **Supuesto** (criterio propio documentado).
-- Con OpenAI el conteo es exacto. Anthropic no publica su tokenizador, así que para Claude se va a mostrar un rango estimado.
+- Con OpenAI el conteo es exacto. Anthropic no publica su tokenizador, así que para Claude se muestra un rango estimado a partir del conteo de OpenAI y una razón por tipo de contenido (prosa en español o inglés, código, datos estructurados, chino, japonés y coreano).
 
 ## Desarrollo
 

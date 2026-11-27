@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react'
-import { limitPrompt, loadO200kCounter } from '../engine'
-import { ClaudeSoon } from './ClaudeSoon'
+import { useCallback, useMemo, useState } from 'react'
+import { detectContentType, estimateClaudeTokens, limitPrompt, loadO200kCounter } from '../engine'
+import { ClaudeResult } from './ClaudeResult'
+import type { ContentChoice } from './ClaudeResult'
 import { OpenAIResult } from './OpenAIResult'
 import { PromptInput } from './PromptInput'
 import { TokenBuddies } from './TokenBuddies'
@@ -10,7 +11,16 @@ export function App() {
   const [text, setText] = useState('')
   const [truncated, setTruncated] = useState(false)
   const [retryKey, setRetryKey] = useState(0)
+  const [choice, setChoice] = useState<ContentChoice>('auto')
   const state = useOpenAICount(text, retryKey)
+
+  const detected = useMemo(() => detectContentType(text), [text])
+  const contentType = choice === 'auto' ? detected : choice
+  const base = state.result
+  const estimate = useMemo(
+    () => (base ? estimateClaudeTokens(base.tokens, base.chars, contentType) : null),
+    [base, contentType],
+  )
 
   const handleChange = useCallback((raw: string) => {
     const limited = limitPrompt(raw)
@@ -39,7 +49,13 @@ export function App() {
 
         <div className="results">
           <OpenAIResult state={state} onRetry={() => setRetryKey((k) => k + 1)} />
-          <ClaudeSoon />
+          <ClaudeResult
+            estimate={estimate}
+            openaiTokens={base ? base.tokens : null}
+            detected={detected}
+            choice={choice}
+            onChoiceChange={setChoice}
+          />
         </div>
 
         <section className="panel explainer">
@@ -56,8 +72,8 @@ export function App() {
 
       <footer className="footer">
         <p>
-          Incremento 1 de 7. Los datos todavía no se actualizan solos: eso llega con el pipeline diario. Tokenizador:{' '}
-          <strong>o200k_base</strong> (Oficial).
+          Incremento 2 de 7. Los datos todavía no se actualizan solos: eso llega con el pipeline diario. OpenAI: <strong>o200k_base</strong>{' '}
+          (Oficial, exacto). Claude: estimación a partir de mediciones públicas (Supuesto).
         </p>
       </footer>
     </div>
