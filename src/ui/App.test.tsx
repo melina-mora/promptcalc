@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { App } from './App'
@@ -20,14 +20,15 @@ describe('App', () => {
     await user.type(textbox(), 'hello world')
     await waitFor(() => expect(screen.getByTestId('openai-tokens')).toHaveTextContent('2'))
     expect(screen.getByText('11 / 10.000 caracteres')).toBeInTheDocument()
-    expect(screen.getByText('Exacto')).toBeInTheDocument()
-    expect(screen.getByText('Oficial')).toBeInTheDocument()
+    const openai = within(screen.getByRole('region', { name: 'OpenAI' }))
+    expect(openai.getByText('Exacto')).toBeInTheDocument()
+    expect(openai.getByText('Oficial')).toBeInTheDocument()
   })
 
   it('lista los modelos de cada proveedor', () => {
     render(<App />)
     for (const name of ['GPT-6 Luna', 'GPT-6 Sol', 'GPT-6 Astra', 'Claude Haiku 5.5', 'Claude Sonnet 5.5', 'Claude Opus 5.5']) {
-      expect(screen.getByText(name)).toBeInTheDocument()
+      expect(screen.getAllByText(name).length).toBeGreaterThan(0)
     }
   })
 
@@ -40,8 +41,9 @@ describe('App', () => {
     const claude = num('claude-tokens')
     expect(claude).toBeGreaterThan(openai)
     expect(screen.getByTestId('claude-range')).toHaveTextContent(/Rango probable: entre \d+ y \d+/)
-    expect(screen.getByText('Estimado')).toBeInTheDocument()
-    expect(screen.getByText('Supuesto')).toBeInTheDocument()
+    const claudePanel = within(screen.getByRole('region', { name: 'Claude' }))
+    expect(claudePanel.getByText('Estimado')).toBeInTheDocument()
+    expect(claudePanel.getByText('Supuesto')).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /Automático \(detectado: Prosa en inglés\)/ })).toBeInTheDocument()
   })
 
@@ -89,5 +91,30 @@ describe('App', () => {
     expect(textbox()).toHaveValue('')
     expect(screen.getByTestId('openai-tokens')).toHaveTextContent('0')
     expect(screen.getByTestId('claude-tokens')).toHaveTextContent('0')
+  })
+})
+
+describe('App: visor de tokens', () => {
+  it('muestra los tokens exactos de OpenAI y reconstruye el texto', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    expect(screen.getByText(/Escribe un prompt arriba/)).toBeInTheDocument()
+    await user.type(textbox(), 'hello world')
+    await waitFor(() => expect(screen.getByTestId('token-viewer')).toBeInTheDocument())
+    const viewer = screen.getByTestId('token-viewer')
+    await waitFor(() => expect(viewer.querySelectorAll('.tok')).toHaveLength(2))
+    expect(viewer.textContent).toBe('hello world')
+  })
+
+  it('el escenario reacciona al prompt escrito', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const before = Number(screen.getByTestId('sc-openai-input-typical').textContent?.replace(/\./g, ''))
+    expect(before).toBe(0)
+    await user.type(textbox(), 'Summarize the following article in three key points.')
+    await waitFor(() => expect(Number(screen.getByTestId('sc-openai-input-typical').textContent?.replace(/\./g, ''))).toBeGreaterThan(0))
+    expect(Number(screen.getByTestId('sc-claude-input-typical').textContent?.replace(/\./g, ''))).toBeGreaterThan(
+      Number(screen.getByTestId('sc-openai-input-typical').textContent?.replace(/\./g, '')),
+    )
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countOpenAITokens } from './openai'
+import { countOpenAITokens, tokenizeOpenAI } from './openai'
 
 describe('countOpenAITokens (o200k_base)', () => {
   it('cuenta 0 tokens para un texto vacío', async () => {
@@ -37,5 +37,29 @@ describe('countOpenAITokens (o200k_base)', () => {
     const result = await countOpenAITokens(text)
     expect(result.tokens).toBeGreaterThan(1000)
     expect(performance.now() - start).toBeLessThan(2000)
+  })
+})
+
+describe('tokenizeOpenAI', () => {
+  it('reconstruye el texto original y suma lo mismo que el conteo', async () => {
+    const text = 'Hola mundo, esto es una prueba con emoji 😀 y acentos: canción.'
+    const pieces = await tokenizeOpenAI(text)
+    expect(pieces.map((p) => p.text).join('')).toBe(text)
+    const counted = await countOpenAITokens(text)
+    expect(pieces.reduce((n, p) => n + p.tokens, 0)).toBe(counted.tokens)
+  })
+
+  it('no deja caracteres rotos en los emojis', async () => {
+    const pieces = await tokenizeOpenAI('😀😀😀')
+    expect(pieces.some((p) => p.text.includes('�'))).toBe(false)
+  })
+
+  it('texto vacío no produce trozos', async () => {
+    expect(await tokenizeOpenAI('')).toEqual([])
+  })
+
+  it('trata los tokens especiales como texto', async () => {
+    const pieces = await tokenizeOpenAI('<|endoftext|>')
+    expect(pieces.map((p) => p.text).join('')).toBe('<|endoftext|>')
   })
 })

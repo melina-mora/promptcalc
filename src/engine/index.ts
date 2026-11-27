@@ -2,8 +2,11 @@ export * from './types'
 export * from './limits'
 export * from './catalog'
 export * from './contentType'
+export * from './effort'
+export * from './scenario'
 export { CLAUDE_RATIOS, CLAUDE_TOKENIZER_ID, estimateClaudeTokens } from './claude'
-export { countOpenAITokens, loadO200kCounter } from './openai'
+export { MAX_VIEWER_PIECES, countOpenAITokens, loadO200kCounter, tokenizeOpenAI } from './openai'
+export type { TokenPiece } from './openai'
 export {
   CROSS_CHECK_SOURCES,
   CROSS_CHECK_TOKENIZER,

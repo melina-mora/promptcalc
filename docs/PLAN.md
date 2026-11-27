@@ -104,3 +104,13 @@ Después del MVP: inglés, medición propia de razonamiento, conteo exacto de Cl
 
 - Repo, Settings, Pages, Source: GitHub Actions (necesario para el primer despliegue).
 - Incremento 5: crear una API key de Anthropic y cargarla en Settings, Secrets and variables, Actions. Nunca pegarla en el chat.
+
+## Incremento 3: esfuerzo y salida (decisiones)
+
+- Total = entrada + razonamiento + respuesta. Razonamiento y respuesta facturan como tokens de salida.
+- Razonamiento = base de la tarea en esfuerzo medio × multiplicador del esfuerzo. Ningún proveedor publica cifras por nivel: todo es **Supuesto** con fuentes de terceros (tabla en `src/engine/effort.ts`). Los niveles muy alto y máximo son los menos confiables.
+- Simplificación frente a la fórmula original: la tarea ya no multiplica la longitud de la respuesta. La tarea fija el razonamiento base y sugiere una longitud (corta 150, media 500, larga 1.500); la persona puede cambiarla o escribir un valor a mano.
+- Cada modelo declara sus niveles y su nivel por defecto (`effort` en el catálogo). Si el nivel elegido no existe en el modelo, se usa el más cercano y se avisa. Confirmado en documentación: Claude 5.5 acepta bajo a máximo (por defecto: Haiku y Opus medio, Sonnet alto); Luna acepta además "sin razonamiento"; Astra acepta bajo a máximo; Sol no acepta "sin razonamiento". Sin confirmar: niveles muy alto y máximo de Sol, y el nivel por defecto de Astra.
+- Mínimo y máximo juntan los extremos de cada pieza: son los bordes de lo plausible, no un intervalo de confianza.
+- Visor de tokens solo para OpenAI (exacto). Claude no tiene visor porque Anthropic no publica su tokenizador.
+- Pendiente para el incremento 4: confirmar los identificadores GPT-6 (Luna, Sol, Astra) y sus versiones.

@@ -11,6 +11,8 @@ import { ClaudeResult } from './ClaudeResult'
 import type { ContentChoice } from './ClaudeResult'
 import { OpenAIResult } from './OpenAIResult'
 import { PromptInput } from './PromptInput'
+import { ScenarioPanel } from './ScenarioPanel'
+import { TokenViewer } from './TokenViewer'
 import { TokenBuddies } from './TokenBuddies'
 import { useClaudeCrossCheck } from './useClaudeCrossCheck'
 import { useOpenAICount } from './useOpenAICount'
@@ -80,6 +82,10 @@ export function App() {
           />
         </div>
 
+        <ScenarioPanel openaiTokens={base ? base.tokens : 0} claudeEstimate={estimate} />
+
+        <TokenViewer text={text} retryKey={retryKey} />
+
         <section className="panel explainer">
           <details>
             <summary>¿Qué es un token?</summary>
@@ -94,8 +100,8 @@ export function App() {
 
       <footer className="footer">
         <p>
-          Incremento 2 de 7. Los datos todavía no se actualizan solos: eso llega con el pipeline diario. OpenAI: <strong>o200k_base</strong>{' '}
-          (Oficial, exacto). Claude: estimación a partir de mediciones públicas (Supuesto), contrastada con ctok (De terceros, no oficial).
+          Incremento 3 de 7. Los datos todavía no se actualizan solos: eso llega con el pipeline diario. OpenAI: <strong>o200k_base</strong>{' '}
+          (Oficial, exacto). Claude: estimación a partir de mediciones públicas (Supuesto), contrastada con ctok (De terceros, no oficial). Razonamiento y respuesta: Supuesto, con mediciones públicas de terceros.
         </p>
       </footer>
     </div>
