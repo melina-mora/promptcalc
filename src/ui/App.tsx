@@ -1,10 +1,18 @@
 import { useCallback, useMemo, useState } from 'react'
-import { detectContentType, estimateClaudeTokens, limitPrompt, loadO200kCounter } from '../engine'
+import {
+  compareWithEstimate,
+  detectContentType,
+  estimateClaudeTokens,
+  limitPrompt,
+  loadO200kCounter,
+  preloadCrossCheck,
+} from '../engine'
 import { ClaudeResult } from './ClaudeResult'
 import type { ContentChoice } from './ClaudeResult'
 import { OpenAIResult } from './OpenAIResult'
 import { PromptInput } from './PromptInput'
 import { TokenBuddies } from './TokenBuddies'
+import { useClaudeCrossCheck } from './useClaudeCrossCheck'
 import { useOpenAICount } from './useOpenAICount'
 
 export function App() {
@@ -13,6 +21,7 @@ export function App() {
   const [retryKey, setRetryKey] = useState(0)
   const [choice, setChoice] = useState<ContentChoice>('auto')
   const state = useOpenAICount(text, retryKey)
+  const crossCheck = useClaudeCrossCheck(text, retryKey)
 
   const detected = useMemo(() => detectContentType(text), [text])
   const contentType = choice === 'auto' ? detected : choice
@@ -20,6 +29,15 @@ export function App() {
   const estimate = useMemo(
     () => (base ? estimateClaudeTokens(base.tokens, base.chars, contentType) : null),
     [base, contentType],
+  )
+
+  // Solo se compara cuando ambos conteos corresponden al texto actual.
+  const comparison = useMemo(
+    () =>
+      estimate && state.status === 'ready' && crossCheck.status === 'ready'
+        ? compareWithEstimate(crossCheck.result, estimate)
+        : null,
+    [estimate, state.status, crossCheck],
   )
 
   const handleChange = useCallback((raw: string) => {
@@ -31,6 +49,7 @@ export function App() {
   // Empieza a descargar el tokenizador cuando la persona llega al cuadro de texto.
   const preload = useCallback(() => {
     loadO200kCounter().catch(() => {})
+    preloadCrossCheck()
   }, [])
 
   return (
@@ -55,6 +74,9 @@ export function App() {
             detected={detected}
             choice={choice}
             onChoiceChange={setChoice}
+            crossCheck={crossCheck}
+            comparison={comparison}
+            onRetry={() => setRetryKey((k) => k + 1)}
           />
         </div>
 
@@ -73,7 +95,7 @@ export function App() {
       <footer className="footer">
         <p>
           Incremento 2 de 7. Los datos todavía no se actualizan solos: eso llega con el pipeline diario. OpenAI: <strong>o200k_base</strong>{' '}
-          (Oficial, exacto). Claude: estimación a partir de mediciones públicas (Supuesto).
+          (Oficial, exacto). Claude: estimación a partir de mediciones públicas (Supuesto), contrastada con ctok (De terceros, no oficial).
         </p>
       </footer>
     </div>

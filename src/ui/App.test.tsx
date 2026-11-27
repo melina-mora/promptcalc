@@ -56,6 +56,23 @@ describe('App', () => {
     expect(screen.getByText('código', { selector: 'strong' })).toBeInTheDocument()
   })
 
+  it('contrasta el rango de Claude con el conteo de ctok', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(textbox(), 'Summarize the following article in three key points and explain each with an example.')
+    await waitFor(() => expect(screen.getByTestId('claude-crosscheck-verdict')).toBeInTheDocument())
+    // ctok cuenta 19 tokens de contenido para esta frase (valor de la librería original).
+    expect(num('claude-crosscheck-tokens')).toBe(19)
+    expect(screen.getByTestId('claude-crosscheck-verdict').getAttribute('data-verdict')).toMatch(/^(dentro|por-debajo|por-encima)$/)
+    expect(screen.getByText('De terceros')).toBeInTheDocument()
+  })
+
+  it('no muestra veredicto con el cuadro vacío: el control cruzado vale 0', () => {
+    render(<App />)
+    expect(screen.getByTestId('claude-crosscheck-tokens')).toHaveTextContent('0')
+    expect(screen.queryByTestId('claude-crosscheck-verdict')).not.toBeInTheDocument()
+  })
+
   it('recorta un texto de más de 10.000 caracteres y avisa', async () => {
     render(<App />)
     fireEvent.change(textbox(), { target: { value: 'a'.repeat(10_050) } })

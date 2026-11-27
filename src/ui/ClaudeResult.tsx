@@ -1,7 +1,9 @@
 import { useId } from 'react'
 import { CLAUDE_TOKENIZER_ID, CONTENT_TYPES, CONTENT_TYPE_LABELS, TOKENIZERS, modelsForTokenizer } from '../engine'
-import type { ContentType, TokenEstimate } from '../engine'
+import type { ContentType, CrossCheckComparison, TokenEstimate } from '../engine'
+import { CrossCheck } from './CrossCheck'
 import { formatDecimal, formatInt, formatRatio } from './format'
+import type { CrossCheckState } from './useClaudeCrossCheck'
 
 export type ContentChoice = ContentType | 'auto'
 
@@ -11,10 +13,14 @@ interface Props {
   detected: ContentType
   choice: ContentChoice
   onChoiceChange: (choice: ContentChoice) => void
+  crossCheck: CrossCheckState
+  comparison: CrossCheckComparison | null
+  onRetry: () => void
 }
 
-function RangeBars({ estimate, openaiTokens }: { estimate: TokenEstimate; openaiTokens: number }) {
-  const scale = Math.max(estimate.max, openaiTokens, 1)
+function RangeBars({ estimate, openaiTokens, ctok }: { estimate: TokenEstimate; openaiTokens: number; ctok: number | null }) {
+  // Un 6% de aire a la derecha para que los marcadores no se salgan de la barra.
+  const scale = Math.max(estimate.max, openaiTokens, ctok ?? 0, 1) * 1.06
   const pct = (n: number) => `${(n / scale) * 100}%`
   return (
     <div className="bars" aria-hidden="true">
@@ -32,13 +38,24 @@ function RangeBars({ estimate, openaiTokens }: { estimate: TokenEstimate; openai
             style={{ left: pct(estimate.min), width: `calc(${pct(estimate.max)} - ${pct(estimate.min)})` }}
           />
           <span className="bar-mark" style={{ left: pct(estimate.typical) }} />
+          {ctok !== null && <span className="bar-ctok" style={{ left: pct(ctok) }} />}
         </span>
+      </div>
+      <div className="bar-legend">
+        <span>
+          <i className="legend-mark legend-typical" /> típico estimado
+        </span>
+        {ctok !== null && (
+          <span>
+            <i className="legend-mark legend-ctok" /> ctok
+          </span>
+        )}
       </div>
     </div>
   )
 }
 
-export function ClaudeResult({ estimate, openaiTokens, detected, choice, onChoiceChange }: Props) {
+export function ClaudeResult({ estimate, openaiTokens, detected, choice, onChoiceChange, crossCheck, comparison, onRetry }: Props) {
   const selectId = useId()
   const tokenizer = TOKENIZERS[CLAUDE_TOKENIZER_ID]
   const models = modelsForTokenizer(CLAUDE_TOKENIZER_ID)
@@ -46,6 +63,7 @@ export function ClaudeResult({ estimate, openaiTokens, detected, choice, onChoic
   const ratio = estimate?.ratio
   const times = estimate && openaiTokens ? estimate.typical / openaiTokens : null
   const sources = [{ label: tokenizer.sourceLabel, url: tokenizer.sourceUrl }, ...(ratio?.sources ?? [])]
+  const ctokTokens = comparison && crossCheck.result ? crossCheck.result.tokens : null
 
   return (
     <section className="panel result" aria-labelledby="claude-title">
@@ -77,7 +95,9 @@ export function ClaudeResult({ estimate, openaiTokens, detected, choice, onChoic
           Rango probable: entre <strong>{formatInt(estimate.min)}</strong> y <strong>{formatInt(estimate.max)}</strong>
         </p>
       )}
-      {estimate && openaiTokens !== null && estimate.typical > 0 && <RangeBars estimate={estimate} openaiTokens={openaiTokens} />}
+      {estimate && openaiTokens !== null && estimate.typical > 0 && (
+        <RangeBars estimate={estimate} openaiTokens={openaiTokens} ctok={ctokTokens} />
+      )}
       {times !== null && (
         <p className="hint">Para este texto, Claude usaría unas {formatDecimal(times)} veces los tokens de OpenAI.</p>
       )}
@@ -94,6 +114,8 @@ export function ClaudeResult({ estimate, openaiTokens, detected, choice, onChoic
         </select>
         <p className="hint">El rango cambia según el tipo de contenido. Si la detección no acierta, elígelo a mano.</p>
       </div>
+
+      <CrossCheck state={crossCheck} comparison={comparison} onRetry={onRetry} />
 
       <div className="chips" aria-label="Modelos que comparten esta estimación">
         {models.map((m) => (

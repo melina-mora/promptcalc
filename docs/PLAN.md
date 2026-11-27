@@ -19,6 +19,10 @@ Sitio: https://melina-mora.github.io/promptcalc/
 - Estilo: amigable, con ilustraciones SVG originales, modo claro y oscuro, microtextos explicativos.
 - Multiplicadores de razonamiento: se lanza con rangos de fuentes públicas ("Supuesto"). Una medición propia con las APIs reales ("Medido") queda como incremento opcional, con tope de gasto definido por Meli.
 
+## Decisiones posteriores
+
+- 2026-11-27: ctok (reconstrucción no oficial del conteo de Claude, licencia MIT) se usa solo como control cruzado del rango estimado. No calibra ni reemplaza el rango, que sigue siendo el resultado principal. Etiqueta nueva: "De terceros". Detalle y medición en `docs/CTOK.md`.
+
 ## Hallazgos que condicionan el diseño
 
 - OpenAI se cuenta exacto en el navegador (o200k_base). Anthropic no publica su tokenizador, solo un endpoint de conteo del lado del servidor.
@@ -47,6 +51,7 @@ Función pura: misma entrada y misma versión de datos, mismo resultado. La vers
 | Oficial | Documentación o herramienta oficial | Precio por millón, conteo exacto de OpenAI |
 | Medido | Medido contra una API real | Razón de tokens de Claude por tipo de contenido |
 | Supuesto | Criterio propio documentado | Multiplicadores de razonamiento por esfuerzo |
+| De terceros | Lo calculó o midió una persona ajena al proyecto y a los proveedores | Control cruzado de Claude con ctok |
 
 ## Pipeline de datos diario (incremento 5)
 
@@ -86,7 +91,7 @@ promptcalc/
 Cada uno se publica en Pages y se revisa antes de seguir.
 
 1. Esqueleto desplegado: Vite, React, TS, CI a Pages, textarea de 10k, conteo exacto de OpenAI, tests.
-2. Claude estimado: corpus de referencia, detección de tipo de contenido, rango.
+2. Claude estimado: corpus de referencia, detección de tipo de contenido, rango. Incluye el control cruzado con ctok (2b), ver `docs/CTOK.md`.
 3. Esfuerzo y output: selectores, tabla de supuestos, 3 escenarios, barras apiladas, visor de tokens.
 4. Costo y catálogo JSON con fuentes y etiquetas.
 5. Pipeline diario, validaciones, `status.json` y panel de fuentes.

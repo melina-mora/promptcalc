@@ -1,8 +1,8 @@
 /** De dónde sale un dato. Se muestra en la interfaz como etiqueta. */
-export type SourceType = 'oficial' | 'medido' | 'supuesto'
+export type SourceType = 'oficial' | 'medido' | 'supuesto' | 'tercero'
 
-/** Un conteo exacto usa el tokenizador real; uno estimado se aproxima. */
-export type CountMethod = 'exacto' | 'estimado'
+/** Un conteo exacto usa el tokenizador real; uno estimado se aproxima; uno reconstruido lo imita sin ser oficial. */
+export type CountMethod = 'exacto' | 'estimado' | 'reconstruido'
 
 export type Provider = 'openai' | 'anthropic'
 
